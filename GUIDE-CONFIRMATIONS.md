@@ -64,3 +64,10 @@ Commencez avec les deux lignes de test et votre propre mobile. Le premier SMS re
 ## 6. Utiliser vos vrais rendez-vous
 
 Pour commencer, ajoutez-les à la main dans **RDV**. Avant l’heure d’envoi, vérifiez le numéro et corrigez les rendez-vous déplacés. Pour empêcher un envoi après une annulation, écrivez **Annulé** dans **Statut SMS**. Vous pourrez ensuite connecter votre agenda ou votre CRM pour remplir le tableau automatiquement.
+
+
+## Si Google dit « Impossible d’ouvrir le fichier »
+
+1. Sur l’ordinateur, ouvrez **Extensions → Apps Script → Déployer → Gérer les déploiements**. Sélectionnez le déploiement actif, puis copiez l’**URL de l’application Web**. Elle doit se terminer par `/exec`.
+2. Dans **Rappels SMS → 3. Mon lien pour l’iPhone**, repérez la fin du lien à partir de `?cle=`. Gardez cette fin, avec la clé qui la suit.
+3. Dans Raccourcis, collez l’URL copiée dans Apps Script et ajoutez à sa suite la partie `?cle=…` de votre lien privé. Relancez l’un des aperçus de l’étape 4.
