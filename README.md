@@ -67,3 +67,8 @@ Une ligne par rendez-vous dans l'onglet **RDV** :
 ## Le code
 
 Le script est dans [`Code.gs`](Code.gs) (Google Apps Script). Il est déjà inclus dans le Google Sheet à copier.
+
+
+### Vérifier le déploiement sans envoyer de SMS
+
+Dans Apps Script, ouvrez **Déployer > Gérer les déploiements**. Vérifiez que la version est active et que l’accès est réglé sur **Tout le monde**. Ouvrez l’URL de l’application Web qui se termine par `/exec`, sans ajouter la clé secrète. Le résultat attendu est `{"sms":[]}`. Ce test vérifie que l’application répond sans exposer de rappel. Pour tester le raccourci sans SMS, utilisez une ligne fictive et remplacez temporairement **Envoyer un message** par **Afficher le résultat**. Le script peut marquer cette ligne « Envoyé » dès qu’il remet le rappel au raccourci. Gardez le lien complet avec sa clé privé.
