@@ -1,5 +1,7 @@
 # Rappels SMS RDV
 
+**Vous débutez et souhaitez envoyer les confirmations à 9 h et 18 h ?** [Suivez le guide pas à pas](GUIDE-CONFIRMATIONS.md).
+
 Envoie automatiquement un SMS de rappel **environ 2 h avant chaque rendez-vous**, **depuis votre propre numéro de téléphone**, quel que soit votre CRM.
 
 - Le CRM sert seulement à fournir les numéros : il remplit un Google Sheet.
