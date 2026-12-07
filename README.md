@@ -6,10 +6,10 @@ Envoie automatiquement un SMS à vos clients avant chaque rendez-vous, **depuis 
 - Le Google Sheet sait qui prévenir et prépare le texte.
 - Votre iPhone envoie le SMS avec votre numéro, gratuitement (votre forfait).
 
-Vous choisissez quand le SMS part :
+Chaque client reçoit un seul SMS par rendez-vous. Vous choisissez quand il part :
 
-- **la veille au soir et le matin même**, par exemple à 18 h et à 9 h ;
-- **la veille seulement**, pour tous les rendez-vous du lendemain ;
+- **une demi-journée avant** : la veille à 18 h pour les rendez-vous du matin, le jour même à 9 h pour ceux de l'après-midi ;
+- **la veille au soir**, pour tous les rendez-vous du lendemain ;
 - **quelques heures avant** chaque rendez-vous, par exemple 2 h avant.
 
 Créé par [Ariane Academy](https://www.ariane-academy.com).
@@ -22,18 +22,20 @@ Claude vous pose d'abord quelques questions, puis vous guide clic par clic.
 2. Copiez-collez ce message et envoyez-le :
 
 ```
-Installe les Rappels SMS RDV depuis https://github.com/eddy417/rappels-sms-rdv : lis le fichier https://raw.githubusercontent.com/eddy417/rappels-sms-rdv/main/INSTALL.md et suis ses étapes.
+Installe les Rappels SMS RDV depuis https://github.com/eddy417/rappels-sms-rdv : lis en entier le fichier https://raw.githubusercontent.com/eddy417/rappels-sms-rdv/main/INSTALL.md et suis ses étapes. Si tu n'obtiens qu'un résumé du fichier, récupère son texte complet ou demande-moi de te le coller.
 ```
 
 3. Répondez aux questions de Claude, une par une : à quelle heure envoyer les SMS, où sont vos rendez-vous et les numéros de vos clients, si vous tutoyez ou vouvoyez, votre signature.
 4. Claude écrit votre SMS avec vous, puis vous guide pour l'installer : le tableau, le lien, le raccourci de l'iPhone.
 5. Vous terminez par un SMS d'essai reçu sur votre propre téléphone.
 
-Il vous faut un compte Google, un ordinateur et un iPhone. Comptez 30 minutes. Ne collez jamais dans Claude votre lien privé pour l'iPhone : il doit rester secret.
+Il vous faut un compte Google, un ordinateur et un iPhone. Comptez 30 à 45 minutes. Ne collez jamais dans Claude votre lien privé pour l'iPhone : il doit rester secret.
+
+Si Claude vous demande le texte du fichier : ouvrez [ce lien](https://raw.githubusercontent.com/eddy417/rappels-sms-rdv/main/INSTALL.md), sélectionnez tout, copiez, puis collez dans la conversation.
 
 ## Installation à la main
 
-- **Confirmations à heures fixes** (la veille au soir et le matin même) : [suivez le guide pas à pas](GUIDE-CONFIRMATIONS.md), prévu pour les débutants.
+- **Confirmations à heures fixes** (une demi-journée avant, ou la veille au soir) : [suivez le guide pas à pas](GUIDE-CONFIRMATIONS.md), prévu pour les débutants.
 - **Rappel environ 2 h avant chaque rendez-vous** : suivez les étapes ci-dessous.
 
 ## Installer en 1 clic

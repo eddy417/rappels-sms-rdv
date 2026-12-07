@@ -48,7 +48,7 @@ function installer() {
   let reglages = classeur.getSheetByName('Réglages');
   if (!reglages) {
     reglages = classeur.insertSheet('Réglages');
-    reglages.getRange('A1:B2').setValues([['Réglage', 'Valeur'], ['Texte du SMS ({prenom} et {heure} sont remplacés)', MESSAGE_PAR_DEFAUT]]);
+    reglages.getRange('A1:B2').setValues([['Réglage', 'Valeur'], ['Texte du SMS ({prenom}, {jour} et {heure} sont remplacés)', MESSAGE_PAR_DEFAUT]]);
     reglages.getRange('A1:B1').setFontWeight('bold');
     reglages.setColumnWidth(1, 320); reglages.setColumnWidth(2, 600);
   }
@@ -76,7 +76,7 @@ function doGet(e) {
   // Délai réglé en B3 (2 h par défaut). Avec « 2 h avant » : entre 1 h et 2 h 15 avant.
   const delai = (reglages && lireDelai(reglages.getRange('B3').getValue())) || 2;
   const ecartMin = (delai - 1) * 60 * 60 * 1000, ecartMax = (delai * 60 + 15) * 60 * 1000;
-  const apercu = e.parameter.apercu === '1';   // essai : montre les textes, n'envoie et ne note rien
+  const apercu = !!e.parameter.apercu;   // essai (&apercu=1) : montre les textes, n'envoie et ne note rien
   const sms = [];
   for (let i = 1; i < lignes.length; i++) {
     const prenom = lignes[i][0], tel = lignes[i][1], statut = lignes[i][4];
@@ -87,7 +87,7 @@ function doGet(e) {
     const numero = formaterTel(tel);
     if (!numero) { if (!apercu) feuille.getRange(i + 1, 5).setValue('Pas de mobile'); continue; }
     const heure = Utilities.formatDate(quand, 'Europe/Paris', "HH'h'mm");
-    const texte = MESSAGE.replace('{prenom}', prenom || '').replace('{jour}', motJour(quand)).replace('{heure}', heure);
+    const texte = MESSAGE.split('{prenom}').join(String(prenom || '')).split('{jour}').join(motJour(quand)).split('{heure}').join(heure);
     if (apercu) { sms.push({ texte: texte }); continue; }
     sms.push({ tel: numero, texte: texte });
     feuille.getRange(i + 1, 5).setValue('Envoyé ' + Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM HH:mm'));
@@ -123,7 +123,7 @@ function lireDate(v) {
 
 // 06 12 34 56 78 -> +33612345678. Seulement les mobiles français (06 / 07).
 function formaterTel(t) {
-  let n = String(t || '').replace(/[^\d+]/g, '').replace(/^\+/, '').replace(/^0033/, '33');
+  let n = String(t || '').replace(/\(0\)/g, '').replace(/[^\d+]/g, '').replace(/^\+/, '').replace(/^0033/, '33');
   if (/^[67]\d{8}$/.test(n)) n = '33' + n;
   if (/^0[67]\d{8}$/.test(n)) n = '33' + n.slice(1);
   return /^33[67]\d{8}$/.test(n) ? '+' + n : '';

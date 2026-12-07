@@ -136,21 +136,30 @@ function doGet(e) {
   }
 }
 
-// « 9 h, 18 h » -> [9, 18]. « 18 h » -> [18]. Heures entières de 0 à 23, triées, sans doublon.
-// Renvoie [] si la case est vide, illisible ou écrite pour l'autre formule (« 2 h avant »).
+// « 9 h, 18 h » -> [9, 18]. « 18 h » -> [18]. Une ou deux heures entières de 0 à 23, triées.
+// Les minutes sont ignorées (« 9 h 30 » -> 9). Renvoie [] si la case est vide, illisible,
+// contient plus de deux heures ou est écrite pour l'autre formule (« 2 h avant »).
 function lireHeures(v) {
-  let trouvees = [];
-  if (typeof v === 'number') trouvees = [v];
-  else if (v instanceof Date) trouvees = [Number(Utilities.formatDate(v, SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'H'))];
+  const trouvees = [];
+  if (typeof v === 'number') trouvees.push(v);
+  else if (v instanceof Date) trouvees.push(Number(Utilities.formatDate(v, SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'H')));
   else if (!/avant/i.test(String(v || ''))) {
     const texte = String(v || '');
-    // « 9 h 30, 18 h » : seul le nombre placé devant « h » ou « : » compte. « 9, 18 » : tous les nombres comptent.
-    const motif = /[h:]/i.test(texte) ? /\d{1,2}(?=\s*[h:])/gi : /\d{1,2}/g;
-    trouvees = (texte.match(motif) || []).map(Number);
+    const nombres = /\d+/g;
+    let m;
+    while ((m = nombres.exec(texte))) {
+      const avant = texte.slice(0, m.index).replace(/\s+$/, '');
+      if (/(?:h|heures?|:)$/i.test(avant)) continue;   // ce sont des minutes : « 9 h 30 », « 18:00 »
+      trouvees.push(Number(m[0]));
+    }
   }
   const heures = [];
-  trouvees.forEach(function (h) { if (h === Math.floor(h) && h >= 0 && h <= 23 && heures.indexOf(h) < 0) heures.push(h); });
-  return heures.sort(function (a, b) { return a - b; });
+  for (let i = 0; i < trouvees.length; i++) {
+    const h = trouvees[i];
+    if (h !== Math.floor(h) || h < 0 || h > 23) return [];
+    if (heures.indexOf(h) < 0) heures.push(h);
+  }
+  return heures.length <= 2 ? heures.sort(function (a, b) { return a - b; }) : [];
 }
 
 // Accepte une vraie date, "27/11/2026 14:30" ou "2026-11-27T14:30"
@@ -165,7 +174,7 @@ function lireDate(v) {
 
 // 06 12 34 56 78 -> +33612345678. Seulement les mobiles français (06 / 07).
 function formaterTel(t) {
-  let n = String(t || '').replace(/[^\d+]/g, '').replace(/^\+/, '').replace(/^0033/, '33');
+  let n = String(t || '').replace(/\(0\)/g, '').replace(/[^\d+]/g, '').replace(/^\+/, '').replace(/^0033/, '33');
   if (/^[67]\d{8}$/.test(n)) n = '33' + n;
   if (/^0[67]\d{8}$/.test(n)) n = '33' + n.slice(1);
   return /^33[67]\d{8}$/.test(n) ? '+' + n : '';
