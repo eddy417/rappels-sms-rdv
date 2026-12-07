@@ -9,6 +9,8 @@ Vous écrivez vos rendez-vous dans un tableau Google Sheets. Votre iPhone lit ce
 
 Un rendez-vous à midi pile fait partie de l’après-midi. Prévoyez un compte Google, un ordinateur pour le tableau et un iPhone avec l’app **Raccourcis**.
 
+Vous préférez être guidé ? Claude peut vous poser les questions utiles (vos heures, votre texte, tu ou vous) puis vous accompagner clic par clic : le message à lui envoyer est dans le [README](README.md).
+
 ## 1. Préparer votre tableau sur l’ordinateur
 
 1. [Ouvrez le modèle Google Sheets](https://docs.google.com/spreadsheets/d/16xi-uEF4VUDbIraqhseXOjuvAIHGOmvmDXq-mL91P_w/copy). Vérifiez que vous utilisez votre compte Google, puis cliquez sur **Créer une copie**.
@@ -64,6 +66,18 @@ Commencez avec les deux lignes de test et votre propre mobile. Le premier SMS re
 ## 6. Utiliser vos vrais rendez-vous
 
 Pour commencer, ajoutez-les à la main dans **RDV**. Avant l’heure d’envoi, vérifiez le numéro et corrigez les rendez-vous déplacés. Pour empêcher un envoi après une annulation, écrivez **Annulé** dans **Statut SMS**. Vous pourrez ensuite connecter votre agenda ou votre CRM pour remplir le tableau automatiquement.
+
+## Changer le texte ou les heures d’envoi
+
+Tout se règle dans l’onglet **Réglages**, sans toucher au code.
+
+- **Le texte du SMS** est dans la case **B2**. Gardez `{prenom}`, `{jour}` et `{heure}` : ils sont remplacés par le prénom, par « aujourd’hui » ou « demain », et par l’heure.
+- **Les heures d’envoi** sont dans la case **B3** : `9 h, 18 h` au départ. Pour d’autres heures, écrivez par exemple `8 h, 19 h`. La première heure prévient les rendez-vous du jour à partir de midi, la seconde ceux du lendemain avant midi.
+- **Un seul envoi la veille** : écrivez une seule heure, par exemple `18 h`. Tous les rendez-vous du lendemain sont alors prévenus à 18 h. Pour l’essai sans SMS, la fin du lien devient `&apercu=lendemain`.
+
+Mettez les automatisations de l’iPhone aux mêmes heures. Les minutes sont libres : avec `18 h` dans le tableau, l’iPhone peut se lancer à 18 h 30.
+
+Si la case B3 est absente, votre copie utilise une ancienne version du code. Refaites les points 3 et 4 de l’étape 1, puis mettez le déploiement à jour comme indiqué à la fin de l’étape 2.
 
 
 ## Si Google dit « Impossible d’ouvrir le fichier »

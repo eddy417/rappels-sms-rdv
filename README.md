@@ -1,14 +1,40 @@
 # Rappels SMS RDV
 
-**Vous débutez et souhaitez envoyer les confirmations à 9 h et 18 h ?** [Suivez le guide pas à pas](GUIDE-CONFIRMATIONS.md).
-
-Envoie automatiquement un SMS de rappel **environ 2 h avant chaque rendez-vous**, **depuis votre propre numéro de téléphone**, quel que soit votre CRM.
+Envoie automatiquement un SMS à vos clients avant chaque rendez-vous, **depuis votre propre numéro de téléphone**, quel que soit votre CRM.
 
 - Le CRM sert seulement à fournir les numéros : il remplit un Google Sheet.
 - Le Google Sheet sait qui prévenir et prépare le texte.
 - Votre iPhone envoie le SMS avec votre numéro, gratuitement (votre forfait).
 
+Vous choisissez quand le SMS part :
+
+- **la veille au soir et le matin même**, par exemple à 18 h et à 9 h ;
+- **la veille seulement**, pour tous les rendez-vous du lendemain ;
+- **quelques heures avant** chaque rendez-vous, par exemple 2 h avant.
+
 Créé par [Ariane Academy](https://www.ariane-academy.com).
+
+## Installation guidée par Claude (conseillé)
+
+Claude vous pose d'abord quelques questions, puis vous guide clic par clic.
+
+1. Ouvrez Claude (l'app ou claude.ai).
+2. Copiez-collez ce message et envoyez-le :
+
+```
+Installe les Rappels SMS RDV depuis https://github.com/eddy417/rappels-sms-rdv : lis le fichier https://raw.githubusercontent.com/eddy417/rappels-sms-rdv/main/INSTALL.md et suis ses étapes.
+```
+
+3. Répondez aux questions de Claude, une par une : à quelle heure envoyer les SMS, où sont vos rendez-vous et les numéros de vos clients, si vous tutoyez ou vouvoyez, votre signature.
+4. Claude écrit votre SMS avec vous, puis vous guide pour l'installer : le tableau, le lien, le raccourci de l'iPhone.
+5. Vous terminez par un SMS d'essai reçu sur votre propre téléphone.
+
+Il vous faut un compte Google, un ordinateur et un iPhone. Comptez 30 minutes. Ne collez jamais dans Claude votre lien privé pour l'iPhone : il doit rester secret.
+
+## Installation à la main
+
+- **Confirmations à heures fixes** (la veille au soir et le matin même) : [suivez le guide pas à pas](GUIDE-CONFIRMATIONS.md), prévu pour les débutants.
+- **Rappel environ 2 h avant chaque rendez-vous** : suivez les étapes ci-dessous.
 
 ## Installer en 1 clic
 
@@ -61,6 +87,9 @@ Une ligne par rendez-vous dans l'onglet **RDV** :
 ## Bon à savoir
 
 - Le SMS part entre 1 h et 2 h avant le rendez-vous (vérification toutes les heures). Le téléphone doit être allumé, avec du réseau.
+- Pour un autre délai (1 h avant, 24 h avant…) : onglet **Réglages**, case **B3**. Écrivez par exemple `1 h avant`, en heures entières. Dans le texte du SMS, `{jour}` est remplacé par « aujourd'hui » ou « demain ».
+- Pour un essai sans SMS, ajoutez `&apercu=1` à la fin de votre lien : il montre les textes, n'envoie rien et ne note rien dans le tableau.
+- Si la case B3 est absente, votre copie a une ancienne version du code. Collez le [`Code.gs`](Code.gs) de ce dépôt dans **Extensions > Apps Script**, enregistrez, relancez **Rappels SMS > 1. Installer**, puis publiez une nouvelle version : **Déployer > Gérer les déploiements > Modifier > Nouvelle version > Déployer**.
 - Seuls les mobiles français (06 / 07) sont pris en compte. Les autres numéros sont marqués « Pas de mobile ».
 - Un SMS n'est jamais envoyé deux fois : la ligne passe en « Envoyé ». Pour annuler un rappel, supprimez la ligne ou écrivez n'importe quoi dans « Statut SMS ».
 - Un SMS de rappel pour un rendez-vous pris ne demande pas d'accord marketing, tant qu'il ne contient pas de publicité.
@@ -68,7 +97,12 @@ Une ligne par rendez-vous dans l'onglet **RDV** :
 
 ## Le code
 
-Le script est dans [`Code.gs`](Code.gs) (Google Apps Script). Il est déjà inclus dans le Google Sheet à copier.
+Deux scripts Google Apps Script, un par formule :
+
+- [`Code.gs`](Code.gs) : le rappel quelques heures avant le rendez-vous. Une version est déjà incluse dans le Google Sheet à copier.
+- [`Code-confirmations.gs`](Code-confirmations.gs) : les confirmations à heures fixes.
+
+[`INSTALL.md`](INSTALL.md) est le fichier que Claude lit pour vous guider : ses questions, puis les étapes.
 
 
 ### Vérifier le déploiement sans envoyer de SMS

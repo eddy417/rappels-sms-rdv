@@ -3,8 +3,13 @@
 // Mode d'emploi : https://github.com/eddy417/rappels-sms-rdv
 // Le téléphone lit la liste des SMS à envoyer et les envoie avec son propre numéro.
 
-// Le texte du SMS se règle dans l'onglet Réglages, case B2. {prenom} et {heure} sont remplacés.
-const MESSAGE_PAR_DEFAUT = 'Bonjour {prenom}, petit rappel : notre rendez-vous est aujourd\'hui à {heure}. A tout à l\'heure ! Votre prénom - Votre société';
+// Tout se règle dans l'onglet Réglages :
+//   B2 = le texte du SMS. {prenom}, {jour} et {heure} sont remplacés. {jour} est obligatoire.
+//   B3 = les heures d'envoi :
+//        « 9 h, 18 h » : à 9 h, les rendez-vous du jour à partir de midi ; à 18 h, ceux du lendemain avant midi.
+//        « 18 h » seul : à 18 h, tous les rendez-vous du lendemain.
+const MESSAGE_PAR_DEFAUT = 'Bonjour {prenom}, je vous confirme notre rendez-vous {jour} à {heure}. À bientôt !';
+const HEURES_PAR_DEFAUT = '9 h, 18 h';
 
 // Menu « Rappels SMS » dans le Google Sheet
 function onOpen() {
@@ -44,9 +49,18 @@ function installer() {
   let reglages = classeur.getSheetByName('Réglages');
   if (!reglages) {
     reglages = classeur.insertSheet('Réglages');
-    reglages.getRange('A1:B2').setValues([['Réglage', 'Valeur'], ['Texte du SMS ({prenom} et {heure} sont remplacés)', MESSAGE_PAR_DEFAUT]]);
+    reglages.getRange('A1:B2').setValues([['Réglage', 'Valeur'], ['Texte du SMS ({prenom}, {jour} et {heure} sont remplacés)', MESSAGE_PAR_DEFAUT]]);
     reglages.getRange('A1:B1').setFontWeight('bold');
     reglages.setColumnWidth(1, 320); reglages.setColumnWidth(2, 600);
+  }
+  // Case B2 : un texte sans {jour} ne serait pas utilisé. Il est remplacé par le texte de départ.
+  if (!String(reglages.getRange('B2').getValue()).includes('{jour}')) {
+    reglages.getRange('A2:B2').setValues([['Texte du SMS ({prenom}, {jour} et {heure} sont remplacés)', MESSAGE_PAR_DEFAUT]]);
+  }
+  // Case B3 : les heures d'envoi. Remise à « 9 h, 18 h » si elle est vide ou illisible.
+  reglages.getRange('B3').setNumberFormat('@');
+  if (!lireHeures(reglages.getRange('B3').getValue()).length) {
+    reglages.getRange('A3:B3').setValues([['Heures d\'envoi (« 9 h, 18 h », ou une seule heure : « 18 h » = la veille pour tout le lendemain)', HEURES_PAR_DEFAUT]]);
   }
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('CLE')) props.setProperty('CLE', Utilities.getUuid().replace(/-/g, ''));
@@ -62,14 +76,22 @@ function doGet(e) {
   if (!cle || !p || p.cle !== cle) return json({ sms: [] });
   const fuseau = 'Europe/Paris';
   const maintenant = new Date();
-  const heureLocale = Utilities.formatDate(maintenant, fuseau, 'HH');
+  const heureLocale = Number(Utilities.formatDate(maintenant, fuseau, 'HH'));
   const envoi = p.envoi === '1';
-  const creneau = heureLocale === '18' ? 'matin' : heureLocale === '09' ? 'apres-midi' : '';
+  // Heures d'envoi réglées en B3 (9 h et 18 h par défaut)
+  const feuilleReglages = SpreadsheetApp.getActive().getSheetByName('Réglages');
+  let heures = feuilleReglages ? lireHeures(feuilleReglages.getRange('B3').getValue()) : [];
+  if (heures.length < 1 || heures.length > 2) heures = [9, 18];
+  // Deux heures : la première prévient l'après-midi du jour, la seconde le lendemain matin.
+  // Une seule heure : elle prévient tous les rendez-vous du lendemain.
+  const creneau = heures.length === 1
+    ? (heureLocale === heures[0] ? 'lendemain' : '')
+    : (heureLocale === heures[1] ? 'matin' : heureLocale === heures[0] ? 'apres-midi' : '');
   const selection = envoi ? creneau : (p.apercu || creneau);
-  if (!['matin', 'apres-midi'].includes(selection)) return json({ sms: [], apercu: !envoi });
+  if (!['matin', 'apres-midi', 'lendemain'].includes(selection)) return json({ sms: [], apercu: !envoi });
   const jour = Utilities.formatDate(maintenant, fuseau, 'yyyy-MM-dd');
   const lendemain = new Date(Date.parse(jour + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
-  const jourCible = selection === 'matin' ? lendemain : jour;
+  const jourCible = selection === 'apres-midi' ? jour : lendemain;
   const verrou = LockService.getScriptLock();
   if (envoi) verrou.waitLock(10000);
   try {
@@ -96,14 +118,14 @@ function doGet(e) {
       if (statut || !quand || quand <= maintenant) continue;
       if (Utilities.formatDate(quand, fuseau, 'yyyy-MM-dd') !== jourCible) continue;
       const avantMidi = Number(Utilities.formatDate(quand, fuseau, 'HH')) < 12;
-      if (avantMidi !== (selection === 'matin')) continue;
+      if (selection !== 'lendemain' && avantMidi !== (selection === 'matin')) continue;
       const numero = formaterTel(tel);
       if (!numero) continue;
       const id = numero + '|' + quand.getTime();
       if (vus.has(id)) continue;
       vus.add(id);
       const heure = Utilities.formatDate(quand, fuseau, "HH'h'mm");
-      const texte = message.replaceAll('{prenom}', String(prenom || '')).replaceAll('{jour}', selection === 'matin' ? 'demain' : 'aujourd’hui').replaceAll('{heure}', heure);
+      const texte = message.replaceAll('{prenom}', String(prenom || '')).replaceAll('{jour}', selection === 'apres-midi' ? 'aujourd’hui' : 'demain').replaceAll('{heure}', heure);
       sms.push(envoi ? { tel: numero, texte } : { texte });
       if (envoi) feuille.getRange(i + 1, 5).setValue('Transmis au raccourci ' + Utilities.formatDate(maintenant, fuseau, 'dd/MM HH:mm'));
     }
@@ -112,6 +134,23 @@ function doGet(e) {
   } finally {
     if (envoi) verrou.releaseLock();
   }
+}
+
+// « 9 h, 18 h » -> [9, 18]. « 18 h » -> [18]. Heures entières de 0 à 23, triées, sans doublon.
+// Renvoie [] si la case est vide, illisible ou écrite pour l'autre formule (« 2 h avant »).
+function lireHeures(v) {
+  let trouvees = [];
+  if (typeof v === 'number') trouvees = [v];
+  else if (v instanceof Date) trouvees = [Number(Utilities.formatDate(v, SpreadsheetApp.getActive().getSpreadsheetTimeZone(), 'H'))];
+  else if (!/avant/i.test(String(v || ''))) {
+    const texte = String(v || '');
+    // « 9 h 30, 18 h » : seul le nombre placé devant « h » ou « : » compte. « 9, 18 » : tous les nombres comptent.
+    const motif = /[h:]/i.test(texte) ? /\d{1,2}(?=\s*[h:])/gi : /\d{1,2}/g;
+    trouvees = (texte.match(motif) || []).map(Number);
+  }
+  const heures = [];
+  trouvees.forEach(function (h) { if (h === Math.floor(h) && h >= 0 && h <= 23 && heures.indexOf(h) < 0) heures.push(h); });
+  return heures.sort(function (a, b) { return a - b; });
 }
 
 // Accepte une vraie date, "27/11/2026 14:30" ou "2026-11-27T14:30"

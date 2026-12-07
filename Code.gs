@@ -3,8 +3,12 @@
 // Mode d'emploi : https://github.com/eddy417/rappels-sms-rdv
 // Le téléphone lit la liste des SMS à envoyer et les envoie avec son propre numéro.
 
-// Le texte du SMS se règle dans l'onglet Réglages, case B2. {prenom} et {heure} sont remplacés.
+// Tout se règle dans l'onglet Réglages :
+//   B2 = le texte du SMS. {prenom}, {jour} et {heure} sont remplacés.
+//   B3 = quand l'envoyer : « 2 h avant », « 1 h avant », « 24 h avant »... (heures entières)
+// Pour un essai sans rien envoyer : ajoutez &apercu=1 à la fin du lien.
 const MESSAGE_PAR_DEFAUT = 'Bonjour {prenom}, petit rappel : notre rendez-vous est aujourd\'hui à {heure}. A tout à l\'heure ! Votre prénom - Votre société';
+const DELAI_PAR_DEFAUT = '2 h avant';
 
 // Menu « Rappels SMS » dans le Google Sheet
 function onOpen() {
@@ -48,6 +52,11 @@ function installer() {
     reglages.getRange('A1:B1').setFontWeight('bold');
     reglages.setColumnWidth(1, 320); reglages.setColumnWidth(2, 600);
   }
+  // Case B3 : le délai avant le rendez-vous. Remise à « 2 h avant » si elle est vide ou illisible.
+  reglages.getRange('B3').setNumberFormat('@');
+  if (!lireDelai(reglages.getRange('B3').getValue())) {
+    reglages.getRange('A3:B3').setValues([['Quand envoyer (exemples : 2 h avant, 1 h avant, 24 h avant)', DELAI_PAR_DEFAUT]]);
+  }
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('CLE')) props.setProperty('CLE', Utilities.getUuid().replace(/-/g, ''));
   ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
@@ -64,20 +73,42 @@ function doGet(e) {
   const maintenant = Date.now();
   const reglages = SpreadsheetApp.getActive().getSheetByName('Réglages');
   const MESSAGE = (reglages && String(reglages.getRange('B2').getValue()).trim()) || MESSAGE_PAR_DEFAUT;
+  // Délai réglé en B3 (2 h par défaut). Avec « 2 h avant » : entre 1 h et 2 h 15 avant.
+  const delai = (reglages && lireDelai(reglages.getRange('B3').getValue())) || 2;
+  const ecartMin = (delai - 1) * 60 * 60 * 1000, ecartMax = (delai * 60 + 15) * 60 * 1000;
+  const apercu = e.parameter.apercu === '1';   // essai : montre les textes, n'envoie et ne note rien
   const sms = [];
   for (let i = 1; i < lignes.length; i++) {
     const prenom = lignes[i][0], tel = lignes[i][1], statut = lignes[i][4];
     const quand = lireDate(lignes[i][2]);
     if (statut || !quand) continue;
     const ecart = quand.getTime() - maintenant;
-    if (ecart < 60 * 60 * 1000 || ecart > 135 * 60 * 1000) continue;   // entre 1 h et 2 h 15 avant
+    if (ecart < ecartMin || ecart > ecartMax) continue;
     const numero = formaterTel(tel);
-    if (!numero) { feuille.getRange(i + 1, 5).setValue('Pas de mobile'); continue; }
+    if (!numero) { if (!apercu) feuille.getRange(i + 1, 5).setValue('Pas de mobile'); continue; }
     const heure = Utilities.formatDate(quand, 'Europe/Paris', "HH'h'mm");
-    sms.push({ tel: numero, texte: MESSAGE.replace('{prenom}', prenom || '').replace('{heure}', heure) });
+    const texte = MESSAGE.replace('{prenom}', prenom || '').replace('{jour}', motJour(quand)).replace('{heure}', heure);
+    if (apercu) { sms.push({ texte: texte }); continue; }
+    sms.push({ tel: numero, texte: texte });
     feuille.getRange(i + 1, 5).setValue('Envoyé ' + Utilities.formatDate(new Date(), 'Europe/Paris', 'dd/MM HH:mm'));
   }
-  return json({ sms: sms });
+  return json(apercu ? { sms: sms, apercu: true } : { sms: sms });
+}
+
+// « 2 h avant » -> 2. Heures entières, de 1 à 48. Renvoie 0 si la case est vide ou illisible.
+function lireDelai(v) {
+  const m = String(v || '').trim().match(/^(\d{1,2})\s*h(?:eures?)?\s*avant/i);
+  const n = m ? Number(m[1]) : 0;
+  return n >= 1 && n <= 48 ? n : 0;
+}
+
+// « aujourd'hui », « demain » ou « le 12/12 », selon la date du rendez-vous
+function motJour(quand) {
+  const fuseau = 'Europe/Paris', maintenant = new Date();
+  const jour = Utilities.formatDate(quand, fuseau, 'yyyy-MM-dd');
+  if (jour === Utilities.formatDate(maintenant, fuseau, 'yyyy-MM-dd')) return 'aujourd\'hui';
+  if (jour === Utilities.formatDate(new Date(maintenant.getTime() + 24 * 60 * 60 * 1000), fuseau, 'yyyy-MM-dd')) return 'demain';
+  return 'le ' + Utilities.formatDate(quand, fuseau, 'dd/MM');
 }
 
 // Accepte une vraie date, "27/11/2026 14:30" ou "2026-11-27T14:30"
